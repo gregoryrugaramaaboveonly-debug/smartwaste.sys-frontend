@@ -31,9 +31,19 @@ export default function Teams() {
 
   const fetchTeams = () => {
     fetch(`${API_URL}/api/teams`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.json())
-      .then(data => { setTeams(Array.isArray(data) ? data : []); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to fetch");
+        return res.json();
+      })
+      .then(data => { 
+        setTeams(Array.isArray(data) ? data : []); 
+        setLoading(false); 
+      })
+      .catch((err) => { 
+        console.error("Teams fetch error:", err);
+        setTeams([]); 
+        setLoading(false); 
+      });
   };
 
   useEffect(() => { fetchTeams(); }, [token]);
