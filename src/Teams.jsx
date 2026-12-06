@@ -4,9 +4,6 @@
  * interactive workforce modals, and human-centered copywriting.
  */
 
-
-
-
 import { useState, useEffect } from "react";
 import Layout from "./Layout";
 import toast from "react-hot-toast";
@@ -34,7 +31,6 @@ export default function Teams() {
 
   const fetchTeams = () => {
     fetch(`${API_URL}/api/teams`, { headers: { Authorization: `Bearer ${token}` } })
-  .then(res => res.json())
       .then(res => res.json())
       .then(data => { setTeams(Array.isArray(data) ? data : []); setLoading(false); })
       .catch(() => setLoading(false));
