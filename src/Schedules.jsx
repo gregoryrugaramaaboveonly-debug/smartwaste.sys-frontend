@@ -1,19 +1,8 @@
-/**
- * Schedules.jsx
- * Route schedules and dispatch page featuring upcoming route planning cards,
- * configuration modals, and photographic background styling.
- */
-
-
-
-
-
 import { useState, useEffect } from "react";
 import Layout from "./Layout";
 import toast from "react-hot-toast";
 
 const API_URL = "https://smartwaste-sys-backend.onrender.com";
-
 
 export default function Schedules() {
   const [schedules, setSchedules] = useState([]);
@@ -27,15 +16,23 @@ export default function Schedules() {
   const token = localStorage.getItem("token");
 
   const fetchData = () => {
-  fetch(`${API_URL}/api/schedules`, { headers: { Authorization: `Bearer ${token}` } })
-    .then(res => res.json())
-    .then(data => {
-      setSchedules(Array.isArray(data) ? data : []);
+    // FIXED: Now fetching schedules, points, and teams simultaneously
+    Promise.all([
+      fetch(`${API_URL}/api/schedules`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
+      fetch(`${API_URL}/api/points`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
+      fetch(`${API_URL}/api/teams`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json())
+    ])
+    .then(([schedulesData, pointsData, teamsData]) => {
+      setSchedules(Array.isArray(schedulesData) ? schedulesData : []);
+      setPoints(Array.isArray(pointsData) ? pointsData : []);
+      setTeams(Array.isArray(teamsData) ? teamsData : []);
       setLoading(false);
     })
-    .catch(() => setLoading(false));
-};
-
+    .catch((err) => {
+      console.error("Error fetching schedule data:", err);
+      setLoading(false);
+    });
+  };
 
   useEffect(() => { fetchData(); }, [token]);
 
@@ -58,10 +55,12 @@ export default function Schedules() {
         setShowModal(false);
         fetchData();
       } else {
-        toast.error("Failed to schedule route");
+        const errorData = await response.json();
+        toast.error(errorData.error || "Failed to schedule route");
       }
     } catch (err) {
       console.error(err);
+      toast.error("Server error");
     }
   };
 
@@ -80,7 +79,6 @@ export default function Schedules() {
     <Layout>
       <div style={{ position: "relative", minHeight: "calc(100vh - 100px)", paddingBottom: "40px" }}>
         
-        {/* PAGE-SPECIFIC BACKGROUND IMAGE WITH GRADIENT OVERLAY */}
         <div style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }}>
           <img 
             src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2070&auto=format&fit=crop" 
@@ -92,7 +90,6 @@ export default function Schedules() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", position: "relative", zIndex: 1 }}>
           
-          {/* HEADER SECTION */}
           <div style={{ ...glassCard, padding: "32px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
             <div>
               <h2 style={{ margin: 0, fontSize: "30px", fontWeight: "900", color: "var(--text-color)" }}>The Plan to Keep the City Clean</h2>
@@ -100,7 +97,6 @@ export default function Schedules() {
             </div>
           </div>
 
-          {/* UPCOMING ROUTE PLANS SECTION */}
           <div style={{ ...glassCard, padding: "28px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "20px", fontWeight: "800", color: "var(--text-color)" }}>Upcoming Route Plans</h3>
@@ -139,7 +135,6 @@ export default function Schedules() {
             </div>
           </div>
 
-          {/* ACTIVE ROUTE ASSIGNMENTS TABLE */}
           <div style={{ ...glassCard, overflow: "hidden" }}>
             <div style={{ padding: "24px", borderBottom: "1px solid var(--glass-border)" }}>
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>All Active Route Assignments</h3>
@@ -175,7 +170,6 @@ export default function Schedules() {
             </div>
           </div>
 
-          {/* ROUTE CONFIGURATION MODAL */}
           {showModal && (
             <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 10000, padding: "20px" }}>
               <div style={{ ...glassCard, width: "100%", maxWidth: "450px", padding: "32px", backgroundColor: "var(--bg-color)" }}>
@@ -194,6 +188,7 @@ export default function Schedules() {
                       style={{ width: "100%", padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}
                     >
                       <option value="">Choose Point...</option>
+                      {/* FIXED: Now maps over the fetched points */}
                       {points.map(p => <option key={p._id} value={p._id}>{p.name} ({p.district})</option>)}
                     </select>
                   </div>
@@ -207,7 +202,8 @@ export default function Schedules() {
                       style={{ width: "100%", padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}
                     >
                       <option value="">Choose Team...</option>
-                      {teams.map(t => <option key={t._id} value={t._id}>{t.team_name} ({t.district})</option>)}
+                      {/* FIXED: Now maps over the fetched teams and uses operating_district */}
+                      {teams.map(t => <option key={t._id} value={t._id}>{t.team_name} ({t.operating_district})</option>)}
                     </select>
                   </div>
 
