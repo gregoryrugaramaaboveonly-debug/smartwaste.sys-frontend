@@ -21,7 +21,15 @@ export default function Teams() {
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ team_name: "", district: "", team_status: "Active" });
+  
+  // UPDATED: Added all fields required by the database
+  const [formData, setFormData] = useState({ 
+    team_name: "", 
+    service_provider: "", 
+    contact_number: "", 
+    operating_district: "", 
+    vehicle_registration: "" 
+  });
   
   // Interactive Modal / Drawer State for Team Deep Dive
   const [selectedTeam, setSelectedTeam] = useState(null);
@@ -58,11 +66,18 @@ export default function Teams() {
       });
       if (response.ok) {
         setShowForm(false);
-        setFormData({ team_name: "", district: "", team_status: "Active" });
+        // UPDATED: Reset all fields to empty
+        setFormData({ team_name: "", service_provider: "", contact_number: "", operating_district: "", vehicle_registration: "" });
         toast.success("Team added successfully");
         fetchTeams();
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error || "Failed to add team");
       }
-    } catch (err) { console.error(err); }
+    } catch (err) { 
+      console.error(err); 
+      toast.error("Server error");
+    }
   };
 
   const handleDelete = async (id) => {
@@ -129,8 +144,20 @@ export default function Teams() {
                 <input required value={formData.team_name} onChange={e => setFormData({...formData, team_name: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
               </div>
               <div style={{ flex: 1, minWidth: "200px" }}>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>Service Provider</label>
+                <input required value={formData.service_provider} onChange={e => setFormData({...formData, service_provider: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
+              </div>
+              <div style={{ flex: 1, minWidth: "200px" }}>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>Contact Number</label>
+                <input required value={formData.contact_number} onChange={e => setFormData({...formData, contact_number: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
+              </div>
+              <div style={{ flex: 1, minWidth: "200px" }}>
                 <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>District</label>
-                <input required value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
+                <input required value={formData.operating_district} onChange={e => setFormData({...formData, operating_district: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
+              </div>
+              <div style={{ flex: 1, minWidth: "200px" }}>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>Vehicle Reg</label>
+                <input required value={formData.vehicle_registration} onChange={e => setFormData({...formData, vehicle_registration: e.target.value})} onFocus={(e) => e.target.style.borderColor = "#3b82f6"} onBlur={(e) => e.target.style.borderColor = "var(--glass-border)"} style={inputStyle} />
               </div>
               <button 
                 type="submit" 
@@ -163,7 +190,7 @@ export default function Teams() {
                         ● {team.team_status}
                       </span>
                       <h3 style={{ margin: 0, color: "white", fontSize: "20px", fontWeight: "900", lineHeight: "1.2" }}>{team.team_name}</h3>
-                      <p style={{ margin: "4px 0 0 0", color: "#cbd5e1", fontSize: "14px", fontWeight: "500" }}>📍 {team.district} District</p>
+                      <p style={{ margin: "4px 0 0 0", color: "#cbd5e1", fontSize: "14px", fontWeight: "500" }}>📍 {team.operating_district} District</p>
                     </div>
                     
                     {isAdmin && (
@@ -200,7 +227,7 @@ export default function Teams() {
                 </div>
                 
                 <h3 style={{ margin: "0 0 8px 0", fontSize: "24px", fontWeight: "900", color: "var(--text-color)" }}>{selectedTeam.team_name}</h3>
-                <p style={{ margin: "0 0 24px 0", fontSize: "14px", color: "var(--text-muted)", fontWeight: "600" }}>Assigned Operating District: <span style={{ color: "var(--text-color)" }}>{selectedTeam.district}</span></p>
+                <p style={{ margin: "0 0 24px 0", fontSize: "14px", color: "var(--text-muted)", fontWeight: "600" }}>Assigned Operating District: <span style={{ color: "var(--text-color)" }}>{selectedTeam.operating_district}</span></p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px", backgroundColor: "var(--input-bg)", padding: "16px", borderRadius: "16px", border: "1px solid var(--glass-border)", marginBottom: "24px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
