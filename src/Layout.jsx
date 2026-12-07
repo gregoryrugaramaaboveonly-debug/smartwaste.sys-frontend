@@ -1,14 +1,12 @@
 /**
  * Layout.jsx
- * Universal layout wrapper featuring a blurred photographic background,
- * adaptive dark overlays, and theme-adaptive solid modals for light/dark mode.
+ * Universal layout wrapper featuring a responsive mobile sidebar.
  */
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 
 const API_URL = "https://smartwaste-sys-backend.onrender.com";
-
 const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop";
 
 export default function Layout({ children }) {
@@ -16,6 +14,10 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(true);
+  
+  // NEW: Mobile detection and mobile drawer state
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const [profileName, setProfileName] = useState(() => localStorage.getItem("name") || "Gregory Rugarama");
   const [profileImage, setProfileImage] = useState(() => localStorage.getItem("profileImage") || DEFAULT_AVATAR);
@@ -27,6 +29,10 @@ export default function Layout({ children }) {
   const [passMessage, setPassMessage] = useState("");
 
   useEffect(() => {
+    // Handle window resize for mobile detection
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+
     const savedTheme = localStorage.getItem("theme");
     if (savedTheme === "light") setIsDarkMode(false);
     else setIsDarkMode(true);
@@ -39,6 +45,7 @@ export default function Layout({ children }) {
     window.addEventListener("profileUpdated", syncProfile);
     window.addEventListener("storage", syncProfile);
     return () => {
+      window.removeEventListener("resize", handleResize);
       window.removeEventListener("profileUpdated", syncProfile);
       window.removeEventListener("storage", syncProfile);
     };
@@ -61,7 +68,6 @@ export default function Layout({ children }) {
     const token = localStorage.getItem("token");
 
     try {
-      // FIXED: Now uses the dynamic API_URL
       const response = await fetch(`${API_URL}/api/auth/change-password`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -109,11 +115,12 @@ export default function Layout({ children }) {
     appContainer: { 
       display: "flex", 
       minHeight: "100vh", 
-      padding: "16px", 
+      padding: isMobile ? "0" : "16px", // No padding on mobile
       gap: "24px",
       position: "relative",
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
       color: "var(--text-color)",
+      flexDirection: isMobile ? "column" : "row",
     },
     bgContainer: {
       position: "fixed",
@@ -143,23 +150,26 @@ export default function Layout({ children }) {
       backdropFilter: "blur(16px)",
       WebkitBackdropFilter: "blur(16px)",
       border: "1px solid var(--glass-border)",
-      borderRadius: "24px",
+      borderRadius: isMobile ? "0" : "24px",
       display: "flex", 
       flexDirection: "column", 
       justifyContent: "space-between",
-      padding: isSidebarOpen ? "24px" : "24px 12px", 
-      transition: "width 0.3s ease-in-out, padding 0.3s ease-in-out",
-      position: "sticky",
-      top: "16px",
-      height: "calc(100vh - 32px)",
+      padding: isMobile ? "16px" : (isSidebarOpen ? "24px" : "24px 12px"), 
+      transition: "all 0.3s ease-in-out",
+      position: isMobile ? "fixed" : "sticky",
+      top: isMobile ? "0" : "16px",
+      left: isMobile ? (isMobileMenuOpen ? "0" : "-100%") : "auto", // Slide in/out on mobile
+      height: isMobile ? "100vh" : "calc(100vh - 32px)",
       overflow: "hidden",
       boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
-      zIndex: 10
+      zIndex: 10000,
+      // Force width on mobile when open
+      ...(isMobile && { width: "280px" })
     },
-    logoArea: { display: "flex", alignItems: "center", justifyContent: isSidebarOpen ? "space-between" : "center", marginBottom: "28px" },
+    logoArea: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "28px" },
     navItem: { padding: "12px", margin: "2px 0", borderRadius: "16px", cursor: "pointer", display: "flex", alignItems: "center", gap: "16px", color: "var(--text-muted)", textDecoration: "none", transition: "all 0.2s", fontSize: "14px", fontWeight: "500", whiteSpace: "nowrap" },
     navItemActive: { padding: "12px", margin: "2px 0", borderRadius: "16px", cursor: "pointer", display: "flex", alignItems: "center", gap: "16px", color: "#3b82f6", backgroundColor: "rgba(59, 130, 246, 0.15)", textDecoration: "none", fontSize: "14px", fontWeight: "600", whiteSpace: "nowrap" },
-    mainContent: { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, justifyContent: "space-between", zIndex: 10 },
+    mainContent: { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, justifyContent: "space-between", zIndex: 10, padding: isMobile ? "16px" : "0", width: "100%" },
     topHeader: { 
       display: "flex", 
       justifyContent: "space-between", 
@@ -206,7 +216,8 @@ export default function Layout({ children }) {
       border: isDarkMode ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid rgba(0, 0, 0, 0.15)", 
       padding: "30px", 
       borderRadius: "24px", 
-      width: "420px", 
+      width: "90%", // Better on mobile
+      maxWidth: "420px", 
       boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
       color: isDarkMode ? "#f8fafc" : "#0f172a"
     },
@@ -217,7 +228,7 @@ export default function Layout({ children }) {
     const isActive = location.pathname === path;
     return {
       ...(isActive ? styles.navItemActive : styles.navItem),
-      justifyContent: isSidebarOpen ? "flex-start" : "center",
+      justifyContent: (isSidebarOpen && !isMobile) ? "flex-start" : "flex-start",
     };
   };
 
@@ -233,10 +244,20 @@ export default function Layout({ children }) {
         <div style={styles.bgOverlay} />
       </div>
 
+      {/* MOBILE OVERLAY (Darkens background when menu is open) */}
+      {isMobile && isMobileMenuOpen && (
+        <div 
+          onClick={() => setIsMobileMenuOpen(false)}
+          style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 9999 }}
+        />
+      )}
+
+      {/* SIDEBAR */}
       <div style={styles.sidebar}>
         <div>
           <div style={styles.logoArea}>
-            {isSidebarOpen && (
+            {/* On mobile, always show the close button if open */}
+            {(!isMobile || isMobileMenuOpen) && (
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <div style={{ backgroundColor: "#3b82f6", padding: "6px", borderRadius: "8px", display: "flex", justifyContent: "center", alignItems: "center" }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -244,14 +265,30 @@ export default function Layout({ children }) {
                 <h2 style={{ margin: 0, fontSize: "18px", letterSpacing: "0.5px", fontWeight: "700", color: "var(--text-color)" }}>SmartWaste</h2>
               </div>
             )}
-            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0 }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            <button 
+              onClick={() => { 
+                if (isMobile) setIsMobileMenuOpen(!isMobileMenuOpen); 
+                else setIsSidebarOpen(!isSidebarOpen); 
+              }} 
+              style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0 }}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {isMobile ? (
+                  <path d="M18 6L6 18M6 6l12 12"></path> // X icon for mobile close
+                ) : (
+                  <>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                  </>
+                )}
+              </svg>
             </button>
           </div>
 
-          <div onClick={() => navigate("/contact")} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px", marginBottom: "20px", borderRadius: "16px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", cursor: "pointer", justifyContent: isSidebarOpen ? "flex-start" : "center" }} title="Edit Profile">
+          <div onClick={() => navigate("/contact")} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px", marginBottom: "20px", borderRadius: "16px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", cursor: "pointer", justifyContent: (isSidebarOpen && !isMobile) ? "flex-start" : "flex-start" }} title="Edit Profile">
             <img src={profileImage} alt="Profile" style={{ width: "36px", height: "36px", borderRadius: "50%", objectFit: "cover", border: "2px solid #3b82f6", flexShrink: 0 }} />
-            {isSidebarOpen && (
+            {((isSidebarOpen && !isMobile) || isMobileMenuOpen) && (
               <div style={{ overflow: "hidden" }}>
                 <p style={{ margin: 0, fontSize: "13px", fontWeight: "700", color: "var(--text-color)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{profileName}</p>
                 <p style={{ margin: 0, fontSize: "11px", color: "#60a5fa", fontWeight: "600", textTransform: "capitalize" }}>{role === "admin" ? "Admin" : "Citizen"}</p>
@@ -261,59 +298,73 @@ export default function Layout({ children }) {
 
           <nav style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {navItems.map((item) => (
-              <Link key={item.path} to={item.path} style={getLinkStyle(item.path)}>
+              <Link key={item.path} to={item.path} style={getLinkStyle(item.path)} onClick={() => setIsMobileMenuOpen(false)}>
                 {item.icon}
-                {isSidebarOpen && item.label}
+                {((isSidebarOpen && !isMobile) || isMobileMenuOpen) && item.label}
               </Link>
             ))}
           </nav>
         </div>
 
         <div style={{ paddingTop: "16px", borderTop: "1px solid var(--glass-border)", display: "flex", flexDirection: "column", gap: "8px" }}>
-          <button onClick={toggleTheme} style={{ ...styles.navItem, backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", width: "100%", justifyContent: isSidebarOpen ? "flex-start" : "center" }}>
+          <button onClick={toggleTheme} style={{ ...styles.navItem, backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", width: "100%", justifyContent: (isSidebarOpen && !isMobile) ? "flex-start" : "flex-start" }}>
             {isDarkMode ? (
               <>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                {isSidebarOpen && <span style={{ fontWeight: "600" }}>Light Mode</span>}
+                {((isSidebarOpen && !isMobile) || isMobileMenuOpen) && <span style={{ fontWeight: "600" }}>Light Mode</span>}
               </>
             ) : (
               <>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                {isSidebarOpen && <span style={{ fontWeight: "600" }}>Dark Mode</span>}
+                {((isSidebarOpen && !isMobile) || isMobileMenuOpen) && <span style={{ fontWeight: "600" }}>Dark Mode</span>}
               </>
             )}
           </button>
 
-          <button onClick={handleLogout} style={{ ...styles.navItem, color: "#f87171", backgroundColor: "transparent", border: "none", width: "100%", justifyContent: isSidebarOpen ? "flex-start" : "center" }}>
+          <button onClick={handleLogout} style={{ ...styles.navItem, color: "#f87171", backgroundColor: "transparent", border: "none", width: "100%", justifyContent: (isSidebarOpen && !isMobile) ? "flex-start" : "flex-start" }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-            {isSidebarOpen && <span style={{ fontWeight: "600" }}>Log Out</span>}
+            {((isSidebarOpen && !isMobile) || isMobileMenuOpen) && <span style={{ fontWeight: "600" }}>Log Out</span>}
           </button>
         </div>
       </div>
 
+      {/* MAIN CONTENT AREA */}
       <div style={styles.mainContent}>
         <div>
           <div style={styles.topHeader}>
-            <div style={{ flex: 1 }}></div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {/* MOBILE HAMBURGER MENU BUTTON */}
+            {isMobile && (
+              <button 
+                onClick={() => setIsMobileMenuOpen(true)}
+                style={{ background: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", padding: "8px", borderRadius: "12px", cursor: "pointer", display: "flex", justifyContent: "center", alignItems: "center" }}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+              </button>
+            )}
+
+            <div style={{ flex: 1, display: "flex", justifyContent: isMobile ? "flex-start" : "center", alignItems: "center", gap: "12px", paddingLeft: isMobile ? "12px" : "0" }}>
               <div style={{ backgroundColor: "#3b82f6", padding: "8px", borderRadius: "12px", display: "flex", justifyContent: "center", alignItems: "center", boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)" }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               </div>
-              <h1 style={{ margin: 0, fontSize: "24px", fontWeight: "900", letterSpacing: "-0.5px", color: "var(--text-color)" }}>SmartWaste</h1>
+              <h1 style={{ margin: 0, fontSize: isMobile ? "20px" : "24px", fontWeight: "900", letterSpacing: "-0.5px", color: "var(--text-color)" }}>SmartWaste</h1>
             </div>
             
             <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "16px" }}>
-              {location.pathname !== "/dashboard" && (
+              {location.pathname !== "/dashboard" && !isMobile && (
                 <button onClick={() => navigate("/dashboard")} style={{ ...styles.glassPanel, display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", cursor: "pointer", color: "var(--text-color)", fontSize: "14px", fontWeight: "600" }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                   Back
                 </button>
               )}
-              <button onClick={() => setShowPasswordModal(true)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "14px", fontWeight: "600" }}>Security</button>
+              {!isMobile && <button onClick={() => setShowPasswordModal(true)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "14px", fontWeight: "600" }}>Security</button>}
             </div>
           </div>
           
-          <div style={{ maxWidth: "1400px", width: "100%", margin: "0 auto", padding: "0 16px" }}>
+          <div style={{ maxWidth: "1400px", width: "100%", margin: "0 auto" }}>
             {children}
           </div>
         </div>
@@ -324,6 +375,7 @@ export default function Layout({ children }) {
         </div>
       </div>
 
+      {/* PASSWORD CHANGE MODAL */}
       {showPasswordModal && (
         <div style={styles.modalOverlay}>
           <div style={styles.modalBox}>
