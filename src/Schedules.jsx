@@ -11,7 +11,9 @@ export default function Schedules() {
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ point_id: "", team_id: "", schedule_date: "" });
+  
+  // FIXED: Made sure the state perfectly matches the backend fields
+  const [formData, setFormData] = useState({ point_id: "", team_id: "", scheduled_date: "" });
 
   const token = localStorage.getItem("token");
 
@@ -37,25 +39,22 @@ export default function Schedules() {
 
   const handleOpenModal = (dateStr) => {
     setSelectedDate(dateStr);
-    setFormData({ point_id: "", team_id: "", schedule_date: dateStr });
+    // FIXED: We set scheduled_date right here when the modal opens
+    setFormData({ point_id: "", team_id: "", scheduled_date: dateStr });
     setShowModal(true);
   };
 
-  // --- NEW UPDATED SAVE FUNCTION ---
   const handleSaveRoute = async (e) => {
-    e.preventDefault(); // Prevent page reload
+    e.preventDefault();
     
     try {
-      // Ensure you have a valid date format (your form gives "2026-11-24")
-      const formattedDate = new Date(selectedDate).toISOString();
-
       const payload = {
-        point_id: formData.point_id,         // From your dropdown state
-        team_id: formData.team_id,           // From your dropdown state
-        scheduled_date: formattedDate,       // e.g., "2026-11-24T00:00:00.000Z"
-        scheduled_time: "09:30 AM",          // Hardcoded default (since no input in form yet)
-        waste_category: "Plastics",          // Hardcoded default (since no input in form yet)
-        schedule_status: "Assigned",         // Default status
+        point_id: formData.point_id,
+        team_id: formData.team_id,
+        scheduled_date: formData.scheduled_date, // <--- FIXED: Sending exactly what we stored
+        scheduled_time: "09:30 AM", 
+        waste_category: "Plastics", 
+        schedule_status: "Assigned"
       };
 
       const response = await fetch(`${API_URL}/api/schedules`, {
@@ -72,20 +71,15 @@ export default function Schedules() {
         throw new Error(errorData.error || 'Failed to save');
       }
       
-      // Success! Close modal, refresh list
-      const savedSchedule = await response.json();
-      console.log("Successfully saved:", savedSchedule);
-      
       toast.success("Route scheduled successfully!");
       setShowModal(false);
-      fetchData(); // Refresh the table
+      fetchData(); 
       
     } catch (error) {
       console.error("Error saving route:", error);
       toast.error(error.message || "Server error");
     }
   };
-  // ---------------------------------
 
   if (loading) return <Layout><div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>Loading schedules...</div></Layout>;
 
@@ -177,7 +171,6 @@ export default function Schedules() {
                     const team = teams.find(t => t._id === sch.team_id);
                     return (
                       <tr key={sch._id} style={{ borderBottom: "1px solid var(--glass-border)" }}>
-                        {/* Updated to use scheduled_date based on the new payload */}
                         <td style={{ padding: "16px 16px 16px 24px", fontSize: "14px", fontWeight: "600", color: "var(--text-color)" }}>
                           {sch.scheduled_date ? sch.scheduled_date.split('T')[0] : "N/A"}
                         </td>
@@ -200,11 +193,10 @@ export default function Schedules() {
             <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 10000, padding: "20px" }}>
               <div style={{ ...glassCard, width: "100%", maxWidth: "450px", padding: "32px", backgroundColor: "var(--bg-color)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                  <h3 style={{ margin: 0, fontSize: "22px", fontWeight: "900", color: "var(--text-color)" }}>Configure Route: {selectedDate}</h3>
+                  <h3 style={{ margin: 0, fontSize: "22px", fontWeight: "900", color: "var(--text-color)" }}>Configure Route: {formData.scheduled_date}</h3>
                   <button onClick={() => setShowModal(false)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontSize: "22px", cursor: "pointer", fontWeight: "bold" }}>&times;</button>
                 </div>
 
-                {/* Form now calls handleSaveRoute */}
                 <form onSubmit={handleSaveRoute} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div>
                     <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "6px", display: "block" }}>Select Collection Point</label>
