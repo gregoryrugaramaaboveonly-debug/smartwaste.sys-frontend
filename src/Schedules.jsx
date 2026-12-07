@@ -16,7 +16,6 @@ export default function Schedules() {
   const token = localStorage.getItem("token");
 
   const fetchData = () => {
-    // FIXED: Now fetching schedules, points, and teams simultaneously
     Promise.all([
       fetch(`${API_URL}/api/schedules`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
       fetch(`${API_URL}/api/points`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
@@ -42,27 +41,51 @@ export default function Schedules() {
     setShowModal(true);
   };
 
-  const handleCreateSchedule = async (e) => {
-    e.preventDefault();
+  // --- NEW UPDATED SAVE FUNCTION ---
+  const handleSaveRoute = async (e) => {
+    e.preventDefault(); // Prevent page reload
+    
     try {
+      // Ensure you have a valid date format (your form gives "2026-11-24")
+      const formattedDate = new Date(selectedDate).toISOString();
+
+      const payload = {
+        point_id: formData.point_id,         // From your dropdown state
+        team_id: formData.team_id,           // From your dropdown state
+        scheduled_date: formattedDate,       // e.g., "2026-11-24T00:00:00.000Z"
+        scheduled_time: "09:30 AM",          // Hardcoded default (since no input in form yet)
+        waste_category: "Plastics",          // Hardcoded default (since no input in form yet)
+        schedule_status: "Assigned",         // Default status
+      };
+
       const response = await fetch(`${API_URL}/api/schedules`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(formData)
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` 
+        },
+        body: JSON.stringify(payload)
       });
-      if (response.ok) {
-        toast.success("Route scheduled successfully!");
-        setShowModal(false);
-        fetchData();
-      } else {
+      
+      if (!response.ok) {
         const errorData = await response.json();
-        toast.error(errorData.error || "Failed to schedule route");
+        throw new Error(errorData.error || 'Failed to save');
       }
-    } catch (err) {
-      console.error(err);
-      toast.error("Server error");
+      
+      // Success! Close modal, refresh list
+      const savedSchedule = await response.json();
+      console.log("Successfully saved:", savedSchedule);
+      
+      toast.success("Route scheduled successfully!");
+      setShowModal(false);
+      fetchData(); // Refresh the table
+      
+    } catch (error) {
+      console.error("Error saving route:", error);
+      toast.error(error.message || "Server error");
     }
   };
+  // ---------------------------------
 
   if (loading) return <Layout><div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>Loading schedules...</div></Layout>;
 
@@ -105,7 +128,7 @@ export default function Schedules() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
               {upcomingDates.map((item) => {
-                const daySchedules = schedules.filter(s => s.schedule_date?.startsWith(item.dateStr));
+                const daySchedules = schedules.filter(s => s.scheduled_date?.startsWith(item.dateStr));
                 return (
                   <div 
                     key={item.dateStr}
@@ -154,7 +177,10 @@ export default function Schedules() {
                     const team = teams.find(t => t._id === sch.team_id);
                     return (
                       <tr key={sch._id} style={{ borderBottom: "1px solid var(--glass-border)" }}>
-                        <td style={{ padding: "16px 16px 16px 24px", fontSize: "14px", fontWeight: "600", color: "var(--text-color)" }}>{sch.schedule_date?.split('T')[0]}</td>
+                        {/* Updated to use scheduled_date based on the new payload */}
+                        <td style={{ padding: "16px 16px 16px 24px", fontSize: "14px", fontWeight: "600", color: "var(--text-color)" }}>
+                          {sch.scheduled_date ? sch.scheduled_date.split('T')[0] : "N/A"}
+                        </td>
                         <td style={{ padding: "16px", fontSize: "14px", fontWeight: "700", color: "var(--text-color)" }}>{point ? point.name : "N/A"}</td>
                         <td style={{ padding: "16px 24px 16px 16px", fontSize: "14px", fontWeight: "600", color: "#60a5fa" }}>{team ? team.team_name : "Unassigned"}</td>
                       </tr>
@@ -178,7 +204,8 @@ export default function Schedules() {
                   <button onClick={() => setShowModal(false)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontSize: "22px", cursor: "pointer", fontWeight: "bold" }}>&times;</button>
                 </div>
 
-                <form onSubmit={handleCreateSchedule} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {/* Form now calls handleSaveRoute */}
+                <form onSubmit={handleSaveRoute} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div>
                     <label style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "6px", display: "block" }}>Select Collection Point</label>
                     <select 
@@ -188,7 +215,6 @@ export default function Schedules() {
                       style={{ width: "100%", padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}
                     >
                       <option value="">Choose Point...</option>
-                      {/* FIXED: Now maps over the fetched points */}
                       {points.map(p => <option key={p._id} value={p._id}>{p.name} ({p.district})</option>)}
                     </select>
                   </div>
@@ -202,7 +228,6 @@ export default function Schedules() {
                       style={{ width: "100%", padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}
                     >
                       <option value="">Choose Team...</option>
-                      {/* FIXED: Now maps over the fetched teams and uses operating_district */}
                       {teams.map(t => <option key={t._id} value={t._id}>{t.team_name} ({t.operating_district})</option>)}
                     </select>
                   </div>
