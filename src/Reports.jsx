@@ -36,16 +36,41 @@ export default function Reports() {
       return;
     }
 
-    const headers = ["ID", "Issue Type", "Priority", "Status", "Status Note", "Resolved At", "Description"];
-    const rows = reports.map(r => [
-      r._id,
-      `"${(r.issue_type || "").replace(/"/g, '""')}"`,
-      r.priority || "",
-      r.status || "",
-      `"${(r.status_note || "").replace(/"/g, '""')}"`,
-      r.resolved_at ? new Date(r.resolved_at).toLocaleString() : "",
-      `"${(r.description || "").replace(/"/g, '""')}"`
-    ]);
+    const headers = [
+      "ID",
+      "Issue Type",
+      "Priority",
+      "Status",
+      "Assigned Team",
+      "Reporter Name",
+      "Reporter User ID",
+      "Reporter Email",
+      "Reporter Role",
+      "Latitude",
+      "Longitude",
+      "Status Note",
+      "Resolved At",
+      "Description"
+    ];
+    const rows = reports.map(r => {
+      const assignedTeam = teams.find(t => t._id === r.assigned_team_id);
+      return [
+        r._id,
+        `"${(r.issue_type || "").replace(/"/g, '""')}"`,
+        r.priority || "",
+        r.status || "",
+        `"${assignedTeam ? assignedTeam.team_name : "Unassigned"}"`,
+        `"${(r.reporter_name || "").replace(/"/g, '""')}"`,
+        r.reporter_user_id || "",
+        r.reporter_email || "",
+        r.reporter_role || "",
+        r.location && r.location.lat !== null ? r.location.lat : "",
+        r.location && r.location.lng !== null ? r.location.lng : "",
+        `"${(r.status_note || "").replace(/"/g, '""')}"`,
+        r.resolved_at ? new Date(r.resolved_at).toLocaleString() : "",
+        `"${(r.description || "").replace(/"/g, '""')}"`
+      ];
+    });
 
     const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
@@ -95,7 +120,9 @@ export default function Reports() {
     r.issue_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.priority?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r._id?.toLowerCase().includes(searchTerm.toLowerCase())
+    r._id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    r.reporter_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    r.reporter_email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const glassCard = { backgroundColor: "var(--glass-bg)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid var(--glass-border)", borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", transition: "all 0.3s ease" };
@@ -145,7 +172,7 @@ export default function Reports() {
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>All Municipal Reports</h3>
               <input
                 type="text"
-                placeholder="Search reports by issue, priority, or status..."
+                placeholder="Search reports by issue, reporter, priority, or status..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{ width: "100%", maxWidth: "340px", padding: "10px 14px", borderRadius: "10px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none", fontSize: "14px" }}
@@ -157,15 +184,15 @@ export default function Reports() {
                   <tr style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)", borderBottom: "1px solid var(--glass-border)" }}>
                     <th style={{ padding: "16px 16px 16px 24px", fontWeight: "600" }}>ID</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Issue Type</th>
+                    <th style={{ padding: "16px", fontWeight: "600" }}>Citizen Info</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Priority</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Assigned Team</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Status and Edit</th>
-                    <th style={{ padding: "16px 24px 16px 16px", fontWeight: "600" }}>Description</th>
+                    <th style={{ padding: "16px 24px 16px 16px", fontWeight: "600" }}>Description and Location</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredReports.map(report => {
-                    const point = teams.find(p => p._id === report.point_id);
                     const assignedTeam = teams.find(t => t._id === report.assigned_team_id);
                     const statusColor = getStatusColor(report.status);
                     return (
@@ -177,6 +204,18 @@ export default function Reports() {
                       >
                         <td style={{ padding: "16px 16px 16px 24px", fontSize: "14px", fontWeight: "600", color: "var(--text-muted)" }}>{report._id}</td>
                         <td style={{ padding: "16px", fontSize: "14px", fontWeight: "700", color: "var(--text-color)" }}>{report.issue_type}</td>
+                        <td style={{ padding: "16px", fontSize: "12px", color: "var(--text-color)" }}>
+                          <div style={{ fontWeight: "700" }}>{report.is_anonymous ? "Anonymous Citizen" : (report.reporter_name || "Unknown Citizen")}</div>
+                          {report.reporter_user_id && (
+                            <div style={{ color: "var(--text-muted)", fontSize: "11px" }}>ID: {report.reporter_user_id}</div>
+                          )}
+                          {report.reporter_email && (
+                            <div style={{ color: "#60a5fa", fontSize: "11px" }}>{report.reporter_email}</div>
+                          )}
+                          {report.reporter_role && (
+                            <div style={{ color: "var(--text-muted)", fontSize: "11px" }}>Role: {report.reporter_role}</div>
+                          )}
+                        </td>
                         <td style={{ padding: "16px" }}>
                           <span style={{ padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "700", backgroundColor: report.priority === "High" ? "rgba(239, 68, 68, 0.1)" : report.priority === "Medium" ? "rgba(245, 158, 11, 0.1)" : "rgba(34, 197, 94, 0.1)", color: report.priority === "High" ? "#f87171" : report.priority === "Medium" ? "#fbbf24" : "#4ade80" }}>
                             {report.priority}
@@ -224,15 +263,20 @@ export default function Reports() {
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: "16px 24px 16px 16px", fontSize: "14px", color: "var(--text-muted)" }}>
-                          {report.description || "N/A"}
+                        <td style={{ padding: "16px 24px 16px 16px", fontSize: "13px", color: "var(--text-muted)" }}>
+                          <div>{report.description || "N/A"}</div>
+                          {report.location && report.location.lat !== null && report.location.lng !== null && (
+                            <div style={{ fontSize: "11px", color: "#60a5fa", marginTop: "4px" }}>
+                              GPS: {report.location.lat.toFixed(5)}, {report.location.lng.toFixed(5)}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );
                   })}
                   {filteredReports.length === 0 && (
                     <tr>
-                      <td colSpan="6" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>Zero active reports. That is a good sign. Your city is clean today.</td>
+                      <td colSpan="7" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>Zero active reports. That is a good sign. Your city is clean today.</td>
                     </tr>
                   )}
                 </tbody>

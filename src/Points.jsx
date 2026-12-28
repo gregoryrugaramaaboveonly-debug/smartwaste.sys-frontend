@@ -14,6 +14,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
 });
 
+// Distinct blue icon for citizen pinned reports
+const citizenReportIcon = new L.Icon({
+  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png",
+  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+
 export default function Points() {
   const [points, setPoints] = useState([]);
   const [reports, setReports] = useState([]);
@@ -89,6 +96,11 @@ export default function Points() {
   // Only show active and standby teams for quick assignment
   const assignableTeams = teams.filter(t => t.team_status !== "Maintenance");
 
+  // Reports that have citizen pinned coordinates
+  const pinnedReports = reports.filter(
+    r => r.location && r.location.lat !== null && r.location.lng !== null && r.status !== "Resolved"
+  );
+
   const glassCard = { backgroundColor: "var(--glass-bg)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid var(--glass-border)", borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", transition: "all 0.3s ease" };
 
   return (
@@ -132,6 +144,8 @@ export default function Points() {
             <div style={{ width: "100%", height: "100%", borderRadius: "16px", overflow: "hidden" }}>
               <MapContainer center={mapCenter} zoom={11} style={{ height: "100%", width: "100%" }}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
+
+                {/* Existing Collection Point Markers */}
                 {points.map((point) => {
                   if (!point.location || !point.location.coordinates) return null;
                   const position = [point.location.coordinates[1], point.location.coordinates[0]];
@@ -172,6 +186,49 @@ export default function Points() {
                     </Marker>
                   );
                 })}
+
+                {/* Citizen Pinned Report Markers */}
+                {pinnedReports.map((report) => (
+                  <Marker
+                    key={`pinned-${report._id}`}
+                    position={[report.location.lat, report.location.lng]}
+                    icon={citizenReportIcon}
+                  >
+                    <Popup minWidth={280}>
+                      <div style={{ fontFamily: "sans-serif" }}>
+                        <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "12px", backgroundColor: "#dbeafe", color: "#1d4ed8", fontSize: "10px", fontWeight: "bold", marginBottom: "6px" }}>
+                          Citizen Pinned Report
+                        </span>
+                        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "bold", color: "#0f172a" }}>{report.issue_type}</h3>
+                        <p style={{ margin: "4px 0", fontSize: "12px", color: "#475569" }}>{report.description || "No description"}</p>
+                        <p style={{ margin: "4px 0 0 0", fontSize: "11px", color: "#64748b" }}>
+                          Reporter: {report.is_anonymous ? "Anonymous" : (report.reporter_name || "Unknown")}
+                        </p>
+                        {report.reporter_email && (
+                          <p style={{ margin: "2px 0 0 0", fontSize: "11px", color: "#64748b" }}>
+                            Email: {report.reporter_email}
+                          </p>
+                        )}
+                        <p style={{ margin: "4px 0 0 0", fontSize: "11px", color: "#64748b" }}>
+                          Coordinates: {report.location.lat.toFixed(5)}, {report.location.lng.toFixed(5)}
+                        </p>
+                        <div style={{ display: "flex", gap: "4px", marginTop: "10px" }}>
+                          <select
+                            onChange={(e) => setSelectedTeams({ ...selectedTeams, [report._id]: e.target.value })}
+                            style={{ flex: 1, padding: "4px", fontSize: "11px", border: "1px solid #cbd5e1", borderRadius: "4px", backgroundColor: "white" }}
+                          >
+                            <option value="">Select Team</option>
+                            {assignableTeams.map(t => (
+                              <option key={t._id} value={t._id}>{t.team_name}</option>
+                            ))}
+                          </select>
+                          <button onClick={() => handleQuickAssign(report._id)} style={{ padding: "4px 8px", backgroundColor: "#3b82f6", color: "white", fontSize: "11px", fontWeight: "bold", border: "none", borderRadius: "4px", cursor: "pointer" }}>Assign</button>
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+
               </MapContainer>
             </div>
           </div>
