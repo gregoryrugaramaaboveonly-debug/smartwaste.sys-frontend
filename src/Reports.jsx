@@ -10,6 +10,9 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Reporter filter state
+  const [reporterFilter, setReporterFilter] = useState(null);
+
   // State for manual status edit and note per report
   const [editStatus, setEditStatus] = useState({});
   const [editNote, setEditNote] = useState({});
@@ -116,14 +119,22 @@ export default function Reports() {
 
   if (loading) return <Layout><div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>Loading reports...</div></Layout>;
 
-  const filteredReports = reports.filter(r =>
-    r.issue_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.priority?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r._id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.reporter_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.reporter_email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredReports = reports.filter(r => {
+    // Filter by reporter if active
+    if (reporterFilter) {
+      if (reporterFilter.type === "email" && r.reporter_email !== reporterFilter.value) return false;
+      if (reporterFilter.type === "name" && r.reporter_name !== reporterFilter.value) return false;
+    }
+
+    return (
+      r.issue_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.priority?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r._id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.reporter_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.reporter_email?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
 
   const glassCard = { backgroundColor: "var(--glass-bg)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid var(--glass-border)", borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", transition: "all 0.3s ease" };
 
@@ -169,7 +180,15 @@ export default function Reports() {
           {/* REPORTS DIRECTORY TABLE */}
           <div style={{ ...glassCard, overflow: "hidden" }}>
             <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--glass-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>All Municipal Reports</h3>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>All Municipal Reports</h3>
+                {reporterFilter && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "4px 12px", borderRadius: "20px", backgroundColor: "rgba(59, 130, 246, 0.15)", color: "#60a5fa", fontSize: "12px", fontWeight: "700" }}>
+                    Reporter: {reporterFilter.value}
+                    <button onClick={() => setReporterFilter(null)} style={{ background: "transparent", border: "none", color: "#f87171", cursor: "pointer", fontWeight: "bold", fontSize: "14px", padding: 0 }}>x</button>
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 placeholder="Search reports by issue, reporter, priority, or status..."
@@ -205,12 +224,28 @@ export default function Reports() {
                         <td style={{ padding: "16px 16px 16px 24px", fontSize: "14px", fontWeight: "600", color: "var(--text-muted)" }}>{report._id}</td>
                         <td style={{ padding: "16px", fontSize: "14px", fontWeight: "700", color: "var(--text-color)" }}>{report.issue_type}</td>
                         <td style={{ padding: "16px", fontSize: "12px", color: "var(--text-color)" }}>
-                          <div style={{ fontWeight: "700" }}>{report.is_anonymous ? "Anonymous Citizen" : (report.reporter_name || "Unknown Citizen")}</div>
+                          <div
+                            onClick={() => {
+                              if (!report.is_anonymous && report.reporter_name) {
+                                setReporterFilter({ type: "name", value: report.reporter_name });
+                              }
+                            }}
+                            style={{ fontWeight: "700", cursor: report.is_anonymous ? "default" : "pointer", textDecoration: report.is_anonymous ? "none" : "underline" }}
+                            title={report.is_anonymous ? "" : "Click to filter reports by this citizen"}
+                          >
+                            {report.is_anonymous ? "Anonymous Citizen" : (report.reporter_name || "Unknown Citizen")}
+                          </div>
                           {report.reporter_user_id && (
                             <div style={{ color: "var(--text-muted)", fontSize: "11px" }}>ID: {report.reporter_user_id}</div>
                           )}
                           {report.reporter_email && (
-                            <div style={{ color: "#60a5fa", fontSize: "11px" }}>{report.reporter_email}</div>
+                            <div
+                              onClick={() => setReporterFilter({ type: "email", value: report.reporter_email })}
+                              style={{ color: "#60a5fa", fontSize: "11px", cursor: "pointer", textDecoration: "underline" }}
+                              title="Click to filter reports by this email"
+                            >
+                              {report.reporter_email}
+                            </div>
                           )}
                           {report.reporter_role && (
                             <div style={{ color: "var(--text-muted)", fontSize: "11px" }}>Role: {report.reporter_role}</div>
@@ -236,7 +271,7 @@ export default function Reports() {
                               <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Note: {report.status_note}</span>
                             )}
                             {isAdmin && (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", marginTop: "4px" }}>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", marginTop: "4px", paddingTop: "6px", borderTop: "1px dashed var(--glass-border)" }}>
                                 <select
                                   value={editStatus[report._id] || report.status}
                                   onChange={(e) => setEditStatus({ ...editStatus, [report._id]: e.target.value })}
@@ -267,7 +302,7 @@ export default function Reports() {
                           <div>{report.description || "N/A"}</div>
                           {report.location && report.location.lat !== null && report.location.lng !== null && (
                             <div style={{ fontSize: "11px", color: "#60a5fa", marginTop: "4px" }}>
-                              GPS: {report.location.lat.toFixed(5)}, {report.location.lng.toFixed(5)}
+                              GPS Pin: {report.location.lat.toFixed(5)}, {report.location.lng.toFixed(5)}
                             </div>
                           )}
                         </td>

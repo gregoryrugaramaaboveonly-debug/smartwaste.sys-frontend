@@ -230,9 +230,14 @@ export default function Teams() {
                   <div style={{ position: "absolute", inset: 0, padding: "24px", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
                       <div>
-                        <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold", marginBottom: "8px", backdropFilter: "blur(8px)", ...badgeStyle }}>
-                          {team.team_status}
-                        </span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", flexWrap: "wrap" }}>
+                          <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold", backdropFilter: "blur(8px)", ...badgeStyle }}>
+                            {team.team_status}
+                          </span>
+                          <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", backgroundColor: "rgba(15, 23, 42, 0.75)", color: "#e2e8f0", backdropFilter: "blur(8px)", border: "1px solid rgba(255, 255, 255, 0.2)" }}>
+                            {team.active_workload || 0} active route{(team.active_workload || 0) === 1 ? "" : "s"}
+                          </span>
+                        </div>
                         <h3 style={{ margin: 0, color: "white", fontSize: "20px", fontWeight: "900", lineHeight: "1.2" }}>{team.team_name}</h3>
                         <p style={{ margin: "4px 0 0 0", color: "#cbd5e1", fontSize: "14px", fontWeight: "500" }}>District: {team.operating_district}</p>
                         {team.status_note && (
@@ -293,6 +298,10 @@ export default function Teams() {
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                     <span style={{ color: "var(--text-muted)", fontWeight: "600" }}>Vehicle:</span>
                     <span style={{ color: "var(--text-color)", fontWeight: "700" }}>{selectedTeam.vehicle_registration}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
+                    <span style={{ color: "var(--text-muted)", fontWeight: "600" }}>Active Routes:</span>
+                    <span style={{ color: "#60a5fa", fontWeight: "700" }}>{selectedTeam.active_workload || 0}</span>
                   </div>
                 </div>
 

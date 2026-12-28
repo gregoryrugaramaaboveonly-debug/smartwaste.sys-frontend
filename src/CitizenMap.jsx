@@ -36,6 +36,16 @@ function MapController({ center }) {
   return null;
 }
 
+// Fixed list of issue types to prevent duplicates and casing issues
+const ISSUE_TYPES = [
+  "Overflowing Bins",
+  "Illegal Dumping",
+  "Damaged Bin",
+  "Foul Odor",
+  "Missed Collection",
+  "Other"
+];
+
 export default function CitizenMap() {
   const navigate = useNavigate();
   const [points, setPoints] = useState([]);
@@ -50,7 +60,7 @@ export default function CitizenMap() {
   const [showForm, setShowForm] = useState(null);
   const [formData, setFormData] = useState({
     reporter_name: "",
-    issue_type: "",
+    issue_type: "Overflowing Bins",
     description: "",
     is_anonymous: false,
     lat: null,
@@ -78,12 +88,11 @@ export default function CitizenMap() {
 
   useEffect(() => { fetchData(); }, []);
 
-  // Open report modal and prefill reporter name if logged in
   const openReportForm = (point) => {
     setShowForm(point);
     setFormData({
       reporter_name: loggedInName,
-      issue_type: "",
+      issue_type: "Overflowing Bins",
       description: "",
       is_anonymous: false,
       lat: null,
@@ -91,7 +100,6 @@ export default function CitizenMap() {
     });
   };
 
-  // Get the user's current GPS location using the browser
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       alert("Geolocation is not supported by your browser");
@@ -116,7 +124,6 @@ export default function CitizenMap() {
   const handleReport = async (e) => {
     e.preventDefault();
     try {
-      // Include token if the user is logged in so the backend can save their identity
       const headers = { "Content-Type": "application/json" };
       if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -135,7 +142,7 @@ export default function CitizenMap() {
         setShowForm(null);
         setFormData({
           reporter_name: "",
-          issue_type: "",
+          issue_type: "Overflowing Bins",
           description: "",
           is_anonymous: false,
           lat: null,
@@ -162,7 +169,6 @@ export default function CitizenMap() {
     return true;
   });
 
-  // Reports that have pinned GPS coordinates from citizens
   const reportsWithLocation = reports.filter(
     r => r.location && r.location.lat !== null && r.location.lng !== null
   );
@@ -283,6 +289,22 @@ export default function CitizenMap() {
                   </Marker>
                 ))}
               </MapContainer>
+
+              {/* MAP LEGEND OVERLAY */}
+              <div className="absolute bottom-3 left-3 z-[1000] bg-slate-900/85 px-3 py-2 rounded-xl border border-white/15 flex flex-col gap-1 text-[11px] text-white pointer-events-none">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block" />
+                  Normal Collection Point
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" />
+                  Full or Overflowing Point
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
+                  Citizen Pinned Report
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -305,7 +327,18 @@ export default function CitizenMap() {
                 <input required placeholder="Your Name" value={formData.reporter_name} onChange={(e) => setFormData({ ...formData, reporter_name: e.target.value })} className="w-full p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-transparent focus:border-green-500 outline-none" />
               )}
 
-              <input required placeholder="Issue Type (e.g. Overflowing Bin)" value={formData.issue_type} onChange={(e) => setFormData({ ...formData, issue_type: e.target.value })} className="w-full p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-transparent focus:border-green-500 outline-none" />
+              {/* Dropdown for issue type to prevent duplicates */}
+              <select
+                required
+                value={formData.issue_type}
+                onChange={(e) => setFormData({ ...formData, issue_type: e.target.value })}
+                className="w-full p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-transparent focus:border-green-500 outline-none"
+              >
+                {ISSUE_TYPES.map((type) => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+
               <textarea placeholder="Details (optional)" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-transparent focus:border-green-500 outline-none min-h-[100px]" />
 
               {/* Button to use current GPS location */}
@@ -317,11 +350,11 @@ export default function CitizenMap() {
                 Use My Current Location
               </button>
 
-              {/* Show coordinates if selected */}
+              {/* Clear confirmation of captured coordinates */}
               {formData.lat !== null && formData.lng !== null && (
-                <p className="text-xs text-green-600 font-bold">
-                  Location captured: {formData.lat.toFixed(5)}, {formData.lng.toFixed(5)}
-                </p>
+                <div className="p-3 rounded-xl bg-green-500/10 border border-green-500/30 text-xs text-green-700 dark:text-green-400 font-bold">
+                  Location captured successfully: {formData.lat.toFixed(5)}, {formData.lng.toFixed(5)}
+                </div>
               )}
 
               <button type="submit" className="w-full py-3 bg-green-500 text-white font-bold rounded-xl hover:bg-green-600 transition-colors mt-2">Submit Report</button>

@@ -6,12 +6,10 @@
 
 
 
-
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import Layout from "./Layout";
-
 
 const API_URL = "https://smartwaste-sys-backend.onrender.com";
 
@@ -30,9 +28,6 @@ export default function Dashboard() {
       fetch(`${API_URL}/api/reports`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
       fetch(`${API_URL}/api/points`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
       fetch(`${API_URL}/api/teams`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json())
-
-
-
     ]).then(([reportsData, pointsData, teamsData]) => {
       setReports(Array.isArray(reportsData) ? reportsData : []);
       setPoints(Array.isArray(pointsData) ? pointsData : []);
@@ -47,6 +42,12 @@ export default function Dashboard() {
   const activeReports = reports.filter(r => r.status !== "Resolved").length;
   const resolvedReports = reports.filter(r => r.status === "Resolved").length;
   const activeTeams = teams.filter(t => t.team_status === "Active").length;
+  const maintenanceTeams = teams.filter(t => t.team_status === "Maintenance").length;
+
+  // Count citizen pinned reports with valid coordinates
+  const pinnedReportsCount = reports.filter(
+    r => r.location && r.location.lat !== null && r.location.lng !== null
+  ).length;
 
   const priorityData = [
     { name: "High", value: reports.filter(r => r.priority === "High").length },
@@ -79,20 +80,19 @@ export default function Dashboard() {
   return (
     <Layout>
       <div style={{ position: "relative", minHeight: "calc(100vh - 100px)", paddingBottom: "40px" }}>
-        
-        {/* PAGE-SPECIFIC FIXED BACKGROUND IMAGE WITH GRADIENT OVERLAY */}
+
         <div style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }}>
-          <img 
-            src="https://images.unsplash.com/photo-1579202673506-ca3ce28943ef?q=80&w=2072&auto=format&fit=crop" 
-            alt="Dashboard Operations Background" 
-            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }} 
+          <img
+            src="https://images.unsplash.com/photo-1579202673506-ca3ce28943ef?q=80&w=2072&auto=format&fit=crop"
+            alt="Dashboard Operations Background"
+            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }}
           />
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, var(--bg-color), rgba(11, 15, 25, 0.85))" }} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", position: "relative", zIndex: 1 }}>
-          
-          {/* HERO BANNER WITH PHOTOGRAPHIC TEXTURED OVERLAY */}
+
+          {/* HERO BANNER */}
           <div style={{ ...glassCard, position: "relative", width: "100%", minHeight: "220px", overflow: "hidden", display: "flex", alignItems: "flex-end", padding: "32px" }}>
             <img src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?q=80&w=2070&auto=format&fit=crop" alt="Waste Management" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.3 }} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, var(--bg-color), transparent)" }} />
@@ -101,20 +101,24 @@ export default function Dashboard() {
                 <h1 style={{ margin: "0 0 8px 0", fontSize: "30px", fontWeight: "900", color: "var(--text-color)" }}>Operations Center</h1>
                 <p style={{ margin: 0, fontSize: "16px", fontWeight: "500", color: "var(--text-muted)", maxWidth: "700px" }}>This is your city at a glance. Every active report, every team in the field, every point that needs attention — it's all here. You are the reason this city stays clean. Let's get to work.</p>
               </div>
-              <span style={{ backgroundColor: "rgba(34, 197, 94, 0.2)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.3)", padding: "6px 16px", borderRadius: "20px", fontSize: "14px", fontWeight: "bold", backdropFilter: "blur(8px)" }}>● System Online</span>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <span style={{ backgroundColor: "rgba(34, 197, 94, 0.2)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.3)", padding: "6px 16px", borderRadius: "20px", fontSize: "14px", fontWeight: "bold", backdropFilter: "blur(8px)" }}>System Online</span>
+                <span style={{ backgroundColor: "rgba(59, 130, 246, 0.2)", color: "#60a5fa", border: "1px solid rgba(59, 130, 246, 0.3)", padding: "6px 16px", borderRadius: "20px", fontSize: "14px", fontWeight: "bold", backdropFilter: "blur(8px)" }}>{pinnedReportsCount} Citizen Pins</span>
+              </div>
             </div>
           </div>
 
           {/* STATISTICS SUMMARY CARDS */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "24px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "24px" }}>
             {[
               { label: "Total Points", value: totalPoints, path: "/points", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>, bg: "rgba(59, 130, 246, 0.1)" },
               { label: "Active Reports", value: activeReports, path: "/reports", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>, bg: "rgba(239, 68, 68, 0.1)" },
               { label: "Resolved", value: resolvedReports, path: "/reports", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>, bg: "rgba(34, 197, 94, 0.1)" },
-              { label: "Active Teams", value: activeTeams, path: "/teams", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>, bg: "rgba(139, 92, 246, 0.1)" }
+              { label: "Active Teams", value: activeTeams, path: "/teams", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>, bg: "rgba(139, 92, 246, 0.1)" },
+              { label: "In Maintenance", value: maintenanceTeams, path: "/teams", icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>, bg: "rgba(245, 158, 11, 0.1)" }
             ].map((stat, i) => (
-              <div 
-                key={i} 
+              <div
+                key={i}
                 onClick={() => navigate(stat.path)}
                 onMouseEnter={(e) => handleCardHover(e, true)}
                 onMouseLeave={(e) => handleCardHover(e, false)}
@@ -131,7 +135,7 @@ export default function Dashboard() {
 
           {/* CHARTS SECTION */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: "24px" }}>
-            <div 
+            <div
               onMouseEnter={(e) => handleCardHover(e, true)}
               onMouseLeave={(e) => handleCardHover(e, false)}
               style={{ ...glassCard, padding: "24px", height: "350px", display: "flex", flexDirection: "column" }}
@@ -157,7 +161,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div 
+            <div
               onMouseEnter={(e) => handleCardHover(e, true)}
               onMouseLeave={(e) => handleCardHover(e, false)}
               style={{ ...glassCard, padding: "24px", height: "350px", display: "flex", flexDirection: "column" }}
@@ -180,13 +184,13 @@ export default function Dashboard() {
           <div style={{ ...glassCard, overflow: "hidden", marginTop: "8px" }}>
             <div style={{ padding: "24px", borderBottom: "1px solid var(--glass-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>Recent Waste Reports</h3>
-              <Link 
-                to="/reports" 
+              <Link
+                to="/reports"
                 onMouseEnter={(e) => e.target.style.filter = "brightness(1.3)"}
                 onMouseLeave={(e) => e.target.style.filter = "brightness(1)"}
                 style={{ fontSize: "14px", fontWeight: "700", color: "#60a5fa", textDecoration: "none", transition: "filter 0.2s" }}
               >
-                View All &rarr;
+                View All
               </Link>
             </div>
             <div style={{ overflowX: "auto" }}>
@@ -201,8 +205,8 @@ export default function Dashboard() {
                 </thead>
                 <tbody>
                   {reports.slice(0, 5).map((report) => (
-                    <tr 
-                      key={report._id} 
+                    <tr
+                      key={report._id}
                       onClick={() => navigate("/reports")}
                       onMouseEnter={(e) => handleRowHover(e, true)}
                       onMouseLeave={(e) => handleRowHover(e, false)}
@@ -220,7 +224,7 @@ export default function Dashboard() {
                   ))}
                   {reports.length === 0 && (
                     <tr>
-                      <td colSpan="4" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>No reports yet. When citizens submit issues, they'll appear here in real time.</td>
+                      <td colSpan="4" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>No reports yet. When citizens submit issues, they will appear here in real time.</td>
                     </tr>
                   )}
                 </tbody>

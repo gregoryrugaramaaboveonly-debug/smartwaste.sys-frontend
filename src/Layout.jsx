@@ -1,8 +1,3 @@
-/**
- * Layout.jsx
- * Universal layout wrapper featuring a responsive mobile sidebar.
- */
-
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 
@@ -14,8 +9,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(true);
-  
-  // NEW: Mobile detection and mobile drawer state
+
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -29,7 +23,6 @@ export default function Layout({ children }) {
   const [passMessage, setPassMessage] = useState("");
 
   useEffect(() => {
-    // Handle window resize for mobile detection
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
 
@@ -96,6 +89,7 @@ export default function Layout({ children }) {
     { path: "/points", label: "Collection Points", adminOnly: false, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> },
     { path: "/teams", label: "Teams", adminOnly: true, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> },
     { path: "/schedules", label: "Schedules", adminOnly: true, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> },
+    { path: "/users", label: "Users", adminOnly: true, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> },
     { path: "/reports", label: "Reports", adminOnly: false, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> },
     { path: "/about", label: "About Us", adminOnly: false, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> },
     { path: "/contact", label: "Contact Us", adminOnly: false, icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg> },
@@ -112,10 +106,10 @@ export default function Layout({ children }) {
   };
 
   const styles = {
-    appContainer: { 
-      display: "flex", 
-      minHeight: "100vh", 
-      padding: isMobile ? "0" : "16px", // No padding on mobile
+    appContainer: {
+      display: "flex",
+      minHeight: "100vh",
+      padding: isMobile ? "0" : "16px",
       gap: "24px",
       position: "relative",
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
@@ -140,41 +134,40 @@ export default function Layout({ children }) {
     bgOverlay: {
       position: "absolute",
       inset: 0,
-      background: isDarkMode 
-        ? "rgba(11, 15, 25, 0.82)" 
+      background: isDarkMode
+        ? "rgba(11, 15, 25, 0.82)"
         : "rgba(15, 23, 42, 0.75)",
     },
-    sidebar: { 
-      width: isSidebarOpen ? "260px" : "80px", 
-      backgroundColor: "var(--glass-bg)", 
+    sidebar: {
+      width: isSidebarOpen ? "260px" : "80px",
+      backgroundColor: "var(--glass-bg)",
       backdropFilter: "blur(16px)",
       WebkitBackdropFilter: "blur(16px)",
       border: "1px solid var(--glass-border)",
       borderRadius: isMobile ? "0" : "24px",
-      display: "flex", 
-      flexDirection: "column", 
+      display: "flex",
+      flexDirection: "column",
       justifyContent: "space-between",
-      padding: isMobile ? "16px" : (isSidebarOpen ? "24px" : "24px 12px"), 
+      padding: isMobile ? "16px" : (isSidebarOpen ? "24px" : "24px 12px"),
       transition: "all 0.3s ease-in-out",
       position: isMobile ? "fixed" : "sticky",
       top: isMobile ? "0" : "16px",
-      left: isMobile ? (isMobileMenuOpen ? "0" : "-100%") : "auto", // Slide in/out on mobile
+      left: isMobile ? (isMobileMenuOpen ? "0" : "-100%") : "auto",
       height: isMobile ? "100vh" : "calc(100vh - 32px)",
       overflow: "hidden",
       boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
       zIndex: 10000,
-      // Force width on mobile when open
       ...(isMobile && { width: "280px" })
     },
     logoArea: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "28px" },
     navItem: { padding: "12px", margin: "2px 0", borderRadius: "16px", cursor: "pointer", display: "flex", alignItems: "center", gap: "16px", color: "var(--text-muted)", textDecoration: "none", transition: "all 0.2s", fontSize: "14px", fontWeight: "500", whiteSpace: "nowrap" },
     navItemActive: { padding: "12px", margin: "2px 0", borderRadius: "16px", cursor: "pointer", display: "flex", alignItems: "center", gap: "16px", color: "#3b82f6", backgroundColor: "rgba(59, 130, 246, 0.15)", textDecoration: "none", fontSize: "14px", fontWeight: "600", whiteSpace: "nowrap" },
     mainContent: { flex: 1, display: "flex", flexDirection: "column", minWidth: 0, justifyContent: "space-between", zIndex: 10, padding: isMobile ? "16px" : "0", width: "100%" },
-    topHeader: { 
-      display: "flex", 
-      justifyContent: "space-between", 
-      alignItems: "center", 
-      marginBottom: "32px", 
+    topHeader: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: "32px",
       padding: isDarkMode ? "0 16px" : "10px 20px",
       backgroundColor: isDarkMode ? "transparent" : "rgba(255, 255, 255, 0.85)",
       backdropFilter: isDarkMode ? "none" : "blur(12px)",
@@ -183,41 +176,41 @@ export default function Layout({ children }) {
       border: isDarkMode ? "none" : "1px solid rgba(0, 0, 0, 0.1)",
       boxShadow: isDarkMode ? "none" : "0 4px 20px rgba(0,0,0,0.08)"
     },
-    footerArea: { 
-      padding: isDarkMode ? "32px 16px 16px 16px" : "20px 20px", 
-      textAlign: "center", 
-      borderTop: isDarkMode ? "1px solid var(--glass-border)" : "none", 
-      marginTop: "40px", 
+    footerArea: {
+      padding: isDarkMode ? "32px 16px 16px 16px" : "20px 20px",
+      textAlign: "center",
+      borderTop: isDarkMode ? "1px solid var(--glass-border)" : "none",
+      marginTop: "40px",
       backgroundColor: isDarkMode ? "transparent" : "rgba(255, 255, 255, 0.85)",
       backdropFilter: isDarkMode ? "none" : "blur(12px)",
       WebkitBackdropFilter: isDarkMode ? "none" : "blur(12px)",
       borderRadius: isDarkMode ? "0" : "20px",
       border: isDarkMode ? "none" : "1px solid rgba(0, 0, 0, 0.1)",
       boxShadow: isDarkMode ? "none" : "0 -4px 20px rgba(0,0,0,0.08)",
-      color: "var(--text-muted)", 
-      fontSize: "13px", 
-      fontWeight: "500" 
+      color: "var(--text-muted)",
+      fontSize: "13px",
+      fontWeight: "500"
     },
-    modalOverlay: { 
-      position: "fixed", 
-      top: 0, 
-      left: 0, 
-      right: 0, 
-      bottom: 0, 
-      backgroundColor: isDarkMode ? "rgba(0, 0, 0, 0.75)" : "rgba(15, 23, 42, 0.5)", 
-      backdropFilter: "blur(6px)", 
-      display: "flex", 
-      justifyContent: "center", 
-      alignItems: "center", 
-      zIndex: 10000 
+    modalOverlay: {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: isDarkMode ? "rgba(0, 0, 0, 0.75)" : "rgba(15, 23, 42, 0.5)",
+      backdropFilter: "blur(6px)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 10000
     },
-    modalBox: { 
-      backgroundColor: isDarkMode ? "rgba(15, 23, 42, 0.95)" : "#ffffff", 
-      border: isDarkMode ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid rgba(0, 0, 0, 0.15)", 
-      padding: "30px", 
-      borderRadius: "24px", 
-      width: "90%", // Better on mobile
-      maxWidth: "420px", 
+    modalBox: {
+      backgroundColor: isDarkMode ? "rgba(15, 23, 42, 0.95)" : "#ffffff",
+      border: isDarkMode ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid rgba(0, 0, 0, 0.15)",
+      padding: "30px",
+      borderRadius: "24px",
+      width: "90%",
+      maxWidth: "420px",
       boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
       color: isDarkMode ? "#f8fafc" : "#0f172a"
     },
@@ -234,19 +227,18 @@ export default function Layout({ children }) {
 
   return (
     <div style={{ ...styles.appContainer, ...cssVariables }}>
-      
+
       <div style={styles.bgContainer}>
-        <img 
-          src="https://images.unsplash.com/photo-1519331379826-f10be5486c6f?q=80&w=2070&auto=format&fit=crop" 
-          alt="Blurred Nature Background" 
-          style={styles.bgImage} 
+        <img
+          src="https://images.unsplash.com/photo-1519331379826-f10be5486c6f?q=80&w=2070&auto=format&fit=crop"
+          alt="Blurred Nature Background"
+          style={styles.bgImage}
         />
         <div style={styles.bgOverlay} />
       </div>
 
-      {/* MOBILE OVERLAY (Darkens background when menu is open) */}
       {isMobile && isMobileMenuOpen && (
-        <div 
+        <div
           onClick={() => setIsMobileMenuOpen(false)}
           style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 9999 }}
         />
@@ -256,7 +248,6 @@ export default function Layout({ children }) {
       <div style={styles.sidebar}>
         <div>
           <div style={styles.logoArea}>
-            {/* On mobile, always show the close button if open */}
             {(!isMobile || isMobileMenuOpen) && (
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <div style={{ backgroundColor: "#3b82f6", padding: "6px", borderRadius: "8px", display: "flex", justifyContent: "center", alignItems: "center" }}>
@@ -265,16 +256,16 @@ export default function Layout({ children }) {
                 <h2 style={{ margin: 0, fontSize: "18px", letterSpacing: "0.5px", fontWeight: "700", color: "var(--text-color)" }}>SmartWaste</h2>
               </div>
             )}
-            <button 
-              onClick={() => { 
-                if (isMobile) setIsMobileMenuOpen(!isMobileMenuOpen); 
-                else setIsSidebarOpen(!isSidebarOpen); 
-              }} 
+            <button
+              onClick={() => {
+                if (isMobile) setIsMobileMenuOpen(!isMobileMenuOpen);
+                else setIsSidebarOpen(!isSidebarOpen);
+              }}
               style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0 }}
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 {isMobile ? (
-                  <path d="M18 6L6 18M6 6l12 12"></path> // X icon for mobile close
+                  <path d="M18 6L6 18M6 6l12 12"></path>
                 ) : (
                   <>
                     <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -332,9 +323,8 @@ export default function Layout({ children }) {
       <div style={styles.mainContent}>
         <div>
           <div style={styles.topHeader}>
-            {/* MOBILE HAMBURGER MENU BUTTON */}
             {isMobile && (
-              <button 
+              <button
                 onClick={() => setIsMobileMenuOpen(true)}
                 style={{ background: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", padding: "8px", borderRadius: "12px", cursor: "pointer", display: "flex", justifyContent: "center", alignItems: "center" }}
               >
@@ -352,7 +342,7 @@ export default function Layout({ children }) {
               </div>
               <h1 style={{ margin: 0, fontSize: isMobile ? "20px" : "24px", fontWeight: "900", letterSpacing: "-0.5px", color: "var(--text-color)" }}>SmartWaste</h1>
             </div>
-            
+
             <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "16px" }}>
               {location.pathname !== "/dashboard" && !isMobile && (
                 <button onClick={() => navigate("/dashboard")} style={{ ...styles.glassPanel, display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", cursor: "pointer", color: "var(--text-color)", fontSize: "14px", fontWeight: "600" }}>
@@ -363,7 +353,7 @@ export default function Layout({ children }) {
               {!isMobile && <button onClick={() => setShowPasswordModal(true)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "14px", fontWeight: "600" }}>Security</button>}
             </div>
           </div>
-          
+
           <div style={{ maxWidth: "1400px", width: "100%", margin: "0 auto" }}>
             {children}
           </div>
