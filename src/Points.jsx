@@ -1,11 +1,3 @@
-/**
- * Points.jsx
- * Collection Points map and directory featuring interactive Leaflet mapping,
- * quick municipal team assignment, and background styling.
- */
-
-
-
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -28,8 +20,8 @@ export default function Points() {
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [searchTerm, setSearchTerm] = useState(""); 
-  
+  const [searchTerm, setSearchTerm] = useState("");
+
   const [formData, setFormData] = useState({ name: "", district: "", area: "", waste_type: "Mixed", capacity_kg: 1000, current_status: "Empty", lat: "", lng: "" });
   const [selectedTeams, setSelectedTeams] = useState({});
 
@@ -54,7 +46,7 @@ export default function Points() {
   const handleAddPoint = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch(`${API_URL}/api/points`, { 
+      const response = await fetch(`${API_URL}/api/points`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(formData)
@@ -88,41 +80,43 @@ export default function Points() {
 
   const mapCenter = [0.3476, 32.5825];
 
-  const filteredPoints = points.filter(point => 
+  const filteredPoints = points.filter(point =>
     point.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     point.district.toLowerCase().includes(searchTerm.toLowerCase()) ||
     point._id.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // Only show active and standby teams for quick assignment
+  const assignableTeams = teams.filter(t => t.team_status !== "Maintenance");
 
   const glassCard = { backgroundColor: "var(--glass-bg)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid var(--glass-border)", borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", transition: "all 0.3s ease" };
 
   return (
     <Layout>
       <div style={{ position: "relative", minHeight: "calc(100vh - 100px)", paddingBottom: "40px" }}>
-        
-        {/* PAGE-SPECIFIC BACKGROUND IMAGE WITH GRADIENT OVERLAY */}
+
         <div style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }}>
-          <img 
-            src="https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=2074&auto=format&fit=crop" 
-            alt="Urban Logistics Background" 
-            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }} 
+          <img
+            src="https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=2074&auto=format&fit=crop"
+            alt="Urban Logistics Background"
+            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }}
           />
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, var(--bg-color), rgba(11, 15, 25, 0.85))" }} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", position: "relative", zIndex: 1 }}>
-          
+
           {/* HERO BANNER & MAP USAGE GUIDE */}
           <div style={{ ...glassCard, padding: "32px", textAlign: "center" }}>
             <h1 style={{ margin: "0 0 6px 0", fontSize: "32px", fontWeight: "900", color: "var(--text-color)" }}>Where Waste Meets Its Match</h1>
-            <p style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#60a5fa" }}>Interactive Urban Logistics & Collection Map</p>
+            <p style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#60a5fa" }}>Interactive Urban Logistics and Collection Map</p>
             <p style={{ margin: "0 auto", fontSize: "14px", color: "var(--text-muted)", lineHeight: "1.6", maxWidth: "800px" }}>
-              These are the front lines of the waste war. Every point on this map is a place where waste is collected, sorted, or processed. If a bin is overflowing, you'll see it here. If a location needs attention, you'll know. This is how we keep the city breathing.
+              These are the front lines of the waste war. Every point on this map is a place where waste is collected, sorted, or processed. If a bin is overflowing, you will see it here. If a location needs attention, you will know. This is how we keep the city breathing.
             </p>
             {isAdmin && (
               <div style={{ marginTop: "20px" }}>
-                <button 
-                  onClick={() => setShowForm(!showForm)} 
+                <button
+                  onClick={() => setShowForm(!showForm)}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.filter = "brightness(1.1)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0px)"; e.currentTarget.style.filter = "brightness(1)"; }}
                   style={{ backgroundColor: "#3b82f6", color: "white", padding: "10px 24px", borderRadius: "12px", fontWeight: "bold", fontSize: "14px", border: "none", cursor: "pointer", boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)", transition: "all 0.2s" }}
@@ -133,66 +127,68 @@ export default function Points() {
             )}
           </div>
 
-          {/* RESIZED MAP CONTAINER (360px HEIGHT) PLACED FIRST */}
+          {/* MAP CONTAINER */}
           <div style={{ ...glassCard, padding: "12px", height: "360px" }}>
-             <div style={{ width: "100%", height: "100%", borderRadius: "16px", overflow: "hidden" }}>
-                <MapContainer center={mapCenter} zoom={11} style={{ height: "100%", width: "100%" }}>
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
-                  {points.map((point) => {
-                    if (!point.location || !point.location.coordinates) return null;
-                    const position = [point.location.coordinates[1], point.location.coordinates[0]];
-                    const pointReports = reports.filter(r => r.point_id === point._id && r.status !== "Resolved");
+            <div style={{ width: "100%", height: "100%", borderRadius: "16px", overflow: "hidden" }}>
+              <MapContainer center={mapCenter} zoom={11} style={{ height: "100%", width: "100%" }}>
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
+                {points.map((point) => {
+                  if (!point.location || !point.location.coordinates) return null;
+                  const position = [point.location.coordinates[1], point.location.coordinates[0]];
+                  const pointReports = reports.filter(r => r.point_id === point._id && r.status !== "Resolved");
 
-                    return (
-                      <Marker key={point._id} position={position}>
-                        <Popup minWidth={300}>
-                          <div style={{ fontFamily: "sans-serif" }}>
-                            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold", color: "#0f172a" }}>{point.name}</h3>
-                            <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "#64748b", fontWeight: "500" }}>Status: {point.current_status}</p>
-                            
-                            {pointReports.length > 0 && (
-                              <div style={{ marginTop: "12px", borderTop: "1px solid #e2e8f0", paddingTop: "8px" }}>
-                                <strong style={{ fontSize: "12px", color: "#dc2626", display: "block", marginBottom: "8px" }}>Active Complaints:</strong>
-                                {pointReports.map(r => (
-                                  <div key={r._id} style={{ backgroundColor: "#f8fafc", padding: "8px", borderRadius: "8px", marginBottom: "8px", border: "1px solid #e2e8f0" }}>
-                                    <strong style={{ fontSize: "12px", color: "#1e293b" }}>{r.issue_type}</strong>
-                                    <p style={{ margin: "4px 0", fontSize: "11px", color: "#64748b" }}>{r.description}</p>
-                                    <div style={{ display: "flex", gap: "4px", marginTop: "8px" }}>
-                                      <select 
-                                        onChange={(e) => setSelectedTeams({ ...selectedTeams, [r._id]: e.target.value })}
-                                        style={{ flex: 1, padding: "4px", fontSize: "11px", border: "1px solid #cbd5e1", borderRadius: "4px", backgroundColor: "white" }}
-                                      >
-                                        <option value="">Select Team</option>
-                                        {teams.map(t => <option key={t._id} value={t._id}>{t.team_name}</option>)}
-                                      </select>
-                                      <button onClick={() => handleQuickAssign(r._id)} style={{ padding: "4px 8px", backgroundColor: "#3b82f6", color: "white", fontSize: "11px", fontWeight: "bold", border: "none", borderRadius: "4px", cursor: "pointer" }}>Assign</button>
-                                    </div>
+                  return (
+                    <Marker key={point._id} position={position}>
+                      <Popup minWidth={300}>
+                        <div style={{ fontFamily: "sans-serif" }}>
+                          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "bold", color: "#0f172a" }}>{point.name}</h3>
+                          <p style={{ margin: "4px 0 0 0", fontSize: "12px", color: "#64748b", fontWeight: "500" }}>Status: {point.current_status}</p>
+
+                          {pointReports.length > 0 && (
+                            <div style={{ marginTop: "12px", borderTop: "1px solid #e2e8f0", paddingTop: "8px" }}>
+                              <strong style={{ fontSize: "12px", color: "#dc2626", display: "block", marginBottom: "8px" }}>Active Complaints:</strong>
+                              {pointReports.map(r => (
+                                <div key={r._id} style={{ backgroundColor: "#f8fafc", padding: "8px", borderRadius: "8px", marginBottom: "8px", border: "1px solid #e2e8f0" }}>
+                                  <strong style={{ fontSize: "12px", color: "#1e293b" }}>{r.issue_type}</strong>
+                                  <p style={{ margin: "4px 0", fontSize: "11px", color: "#64748b" }}>{r.description}</p>
+                                  <div style={{ display: "flex", gap: "4px", marginTop: "8px" }}>
+                                    <select
+                                      onChange={(e) => setSelectedTeams({ ...selectedTeams, [r._id]: e.target.value })}
+                                      style={{ flex: 1, padding: "4px", fontSize: "11px", border: "1px solid #cbd5e1", borderRadius: "4px", backgroundColor: "white" }}
+                                    >
+                                      <option value="">Select Team</option>
+                                      {assignableTeams.map(t => (
+                                        <option key={t._id} value={t._id}>{t.team_name}</option>
+                                      ))}
+                                    </select>
+                                    <button onClick={() => handleQuickAssign(r._id)} style={{ padding: "4px 8px", backgroundColor: "#3b82f6", color: "white", fontSize: "11px", fontWeight: "bold", border: "none", borderRadius: "4px", cursor: "pointer" }}>Assign</button>
                                   </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </Popup>
-                      </Marker>
-                    );
-                  })}
-                </MapContainer>
-             </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </Popup>
+                    </Marker>
+                  );
+                })}
+              </MapContainer>
+            </div>
           </div>
 
           {/* ADD POINT FORM */}
           {showForm && isAdmin && (
             <form onSubmit={handleAddPoint} style={{ ...glassCard, padding: "24px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
-              <input required placeholder="Name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
-              <input required placeholder="District" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
-              <input required placeholder="Area" value={formData.area} onChange={e => setFormData({...formData, area: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
-              <select value={formData.waste_type} onChange={e => setFormData({...formData, waste_type: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}>
+              <input required placeholder="Name" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
+              <input required placeholder="District" value={formData.district} onChange={e => setFormData({ ...formData, district: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
+              <input required placeholder="Area" value={formData.area} onChange={e => setFormData({ ...formData, area: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
+              <select value={formData.waste_type} onChange={e => setFormData({ ...formData, waste_type: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }}>
                 <option value="Mixed">Mixed</option>
                 <option value="Organic">Organic</option>
                 <option value="Plastics">Plastics</option>
               </select>
-              <input required type="number" step="any" placeholder="Latitude" value={formData.lat} onChange={e => setFormData({...formData, lat: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
-              <input required type="number" step="any" placeholder="Longitude" value={formData.lng} onChange={e => setFormData({...formData, lng: e.target.value})} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
+              <input required type="number" step="any" placeholder="Latitude" value={formData.lat} onChange={e => setFormData({ ...formData, lat: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
+              <input required type="number" step="any" placeholder="Longitude" value={formData.lng} onChange={e => setFormData({ ...formData, lng: e.target.value })} style={{ padding: "12px", borderRadius: "12px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none" }} />
               <button type="submit" style={{ backgroundColor: "#22c55e", color: "white", fontWeight: "bold", borderRadius: "12px", border: "none", cursor: "pointer", padding: "12px 24px" }}>Save Point</button>
             </form>
           )}
@@ -201,9 +197,9 @@ export default function Points() {
           <div style={{ ...glassCard, overflow: "hidden" }}>
             <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--glass-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>Collection Points Directory</h3>
-              <input 
-                type="text" 
-                placeholder="Search points by name, district, or ID..." 
+              <input
+                type="text"
+                placeholder="Search points by name, district, or ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{ width: "100%", maxWidth: "320px", padding: "10px 14px", borderRadius: "10px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none", fontSize: "14px" }}
@@ -221,9 +217,9 @@ export default function Points() {
                 </thead>
                 <tbody>
                   {filteredPoints.map(point => (
-                    <tr 
-                      key={point._id} 
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(59, 130, 246, 0.04)"} 
+                    <tr
+                      key={point._id}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(59, 130, 246, 0.04)"}
                       onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                       style={{ borderBottom: "1px solid var(--glass-border)", transition: "background-color 0.2s" }}
                     >

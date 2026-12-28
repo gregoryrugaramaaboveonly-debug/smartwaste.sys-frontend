@@ -1,11 +1,3 @@
-/**
- * Reports.jsx
- * Waste Reports audit page featuring instant CSV export functionality,
- * citizen complaint logs, and photographic background styling.
- */
-
-
-
 import { useState, useEffect } from "react";
 import Layout from "./Layout";
 import toast from "react-hot-toast";
@@ -14,19 +6,24 @@ const API_URL = "https://smartwaste-sys-backend.onrender.com";
 
 export default function Reports() {
   const [reports, setReports] = useState([]);
-  const [points, setPoints] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // State for manual status edit and note per report
+  const [editStatus, setEditStatus] = useState({});
+  const [editNote, setEditNote] = useState({});
+
   const token = localStorage.getItem("token");
+  const isAdmin = localStorage.getItem("role") === "admin";
 
   const fetchData = () => {
     Promise.all([
       fetch(`${API_URL}/api/reports`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json()),
       fetch(`${API_URL}/api/teams`, { headers: { Authorization: `Bearer ${token}` } }).then(res => res.json())
-    ]).then(([reportsData, pointsData]) => {
+    ]).then(([reportsData, teamsData]) => {
       setReports(Array.isArray(reportsData) ? reportsData : []);
-      setPoints(Array.isArray(pointsData) ? pointsData : []);
+      setTeams(Array.isArray(teamsData) ? teamsData : []);
       setLoading(false);
     }).catch(() => setLoading(false));
   };
@@ -39,12 +36,14 @@ export default function Reports() {
       return;
     }
 
-    const headers = ["ID", "Issue Type", "Priority", "Status", "Description"];
+    const headers = ["ID", "Issue Type", "Priority", "Status", "Status Note", "Resolved At", "Description"];
     const rows = reports.map(r => [
       r._id,
       `"${(r.issue_type || "").replace(/"/g, '""')}"`,
       r.priority || "",
       r.status || "",
+      `"${(r.status_note || "").replace(/"/g, '""')}"`,
+      r.resolved_at ? new Date(r.resolved_at).toLocaleString() : "",
       `"${(r.description || "").replace(/"/g, '""')}"`
     ]);
 
@@ -52,16 +51,47 @@ export default function Reports() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `smartwaste_reports_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `smartwaste_reports_${new Date().toISOString().split("T")[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     toast.success("Reports exported successfully as CSV!");
   };
 
+  // Save manual status change and note
+  const handleUpdateReportStatus = async (reportId, currentStatus, currentNote) => {
+    const newStatus = editStatus[reportId] || currentStatus;
+    const newNote = editNote[reportId] !== undefined ? editNote[reportId] : (currentNote || "");
+
+    try {
+      const response = await fetch(`${API_URL}/api/reports/${reportId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          status: newStatus,
+          status_note: newNote
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to update report status");
+      }
+
+      toast.success("Report status updated");
+      fetchData();
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || "Could not update report status");
+    }
+  };
+
   if (loading) return <Layout><div style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)" }}>Loading reports...</div></Layout>;
 
-  const filteredReports = reports.filter(r => 
+  const filteredReports = reports.filter(r =>
     r.issue_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     r.priority?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -70,30 +100,35 @@ export default function Reports() {
 
   const glassCard = { backgroundColor: "var(--glass-bg)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid var(--glass-border)", borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", transition: "all 0.3s ease" };
 
+  const getStatusColor = (status) => {
+    if (status === "Resolved") return { color: "#4ade80" };
+    if (status === "Assigned") return { color: "#60a5fa" };
+    return { color: "#fbbf24" };
+  };
+
   return (
     <Layout>
       <div style={{ position: "relative", minHeight: "calc(100vh - 100px)", paddingBottom: "40px" }}>
-        
-        {/* PAGE-SPECIFIC BACKGROUND IMAGE WITH GRADIENT OVERLAY */}
+
         <div style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }}>
-          <img 
-            src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop" 
-            alt="Analytics Reports Background" 
-            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }} 
+          <img
+            src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"
+            alt="Analytics Reports Background"
+            style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.22 }}
           />
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, var(--bg-color), rgba(11, 15, 25, 0.85))" }} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", position: "relative", zIndex: 1 }}>
-          
+
           {/* HEADER & EXPORT ACTIONS */}
           <div style={{ ...glassCard, padding: "32px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "20px" }}>
             <div>
               <h2 style={{ margin: "0 0 6px 0", fontSize: "30px", fontWeight: "900", color: "var(--text-color)" }}>Every Report Tells a Story</h2>
-              <p style={{ margin: 0, fontSize: "16px", fontWeight: "500", color: "var(--text-muted)" }}>An overflowing bin. An illegal dump site. A missed collection. Each report is a citizen saying, "Something needs to change."</p>
+              <p style={{ margin: 0, fontSize: "16px", fontWeight: "500", color: "var(--text-muted)" }}>An overflowing bin. An illegal dump site. A missed collection. Each report is a citizen saying, Something needs to change.</p>
             </div>
-            
-            <button 
+
+            <button
               onClick={handleExportCSV}
               onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.filter = "brightness(1.1)"; }}
               onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0px)"; e.currentTarget.style.filter = "brightness(1)"; }}
@@ -108,9 +143,9 @@ export default function Reports() {
           <div style={{ ...glassCard, overflow: "hidden" }}>
             <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--glass-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-color)" }}>All Municipal Reports</h3>
-              <input 
-                type="text" 
-                placeholder="Search reports by issue, priority, or status..." 
+              <input
+                type="text"
+                placeholder="Search reports by issue, priority, or status..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{ width: "100%", maxWidth: "340px", padding: "10px 14px", borderRadius: "10px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", outline: "none", fontSize: "14px" }}
@@ -123,17 +158,20 @@ export default function Reports() {
                     <th style={{ padding: "16px 16px 16px 24px", fontWeight: "600" }}>ID</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Issue Type</th>
                     <th style={{ padding: "16px", fontWeight: "600" }}>Priority</th>
-                    <th style={{ padding: "16px", fontWeight: "600" }}>Status</th>
+                    <th style={{ padding: "16px", fontWeight: "600" }}>Assigned Team</th>
+                    <th style={{ padding: "16px", fontWeight: "600" }}>Status and Edit</th>
                     <th style={{ padding: "16px 24px 16px 16px", fontWeight: "600" }}>Description</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredReports.map(report => {
-                    const point = points.find(p => p._id === report.point_id);
+                    const point = teams.find(p => p._id === report.point_id);
+                    const assignedTeam = teams.find(t => t._id === report.assigned_team_id);
+                    const statusColor = getStatusColor(report.status);
                     return (
-                      <tr 
-                        key={report._id} 
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(59, 130, 246, 0.04)"} 
+                      <tr
+                        key={report._id}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(59, 130, 246, 0.04)"}
                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                         style={{ borderBottom: "1px solid var(--glass-border)", transition: "background-color 0.2s" }}
                       >
@@ -144,14 +182,57 @@ export default function Reports() {
                             {report.priority}
                           </span>
                         </td>
-                        <td style={{ padding: "16px", fontSize: "14px", fontWeight: "600", color: "var(--text-color)" }}>{report.status}</td>
-                        <td style={{ padding: "16px 24px 16px 16px", fontSize: "14px", color: "var(--text-muted)" }}>{report.description || (point ? `Location: ${point.name} (${point.district})` : "N/A")}</td>
+                        <td style={{ padding: "16px", fontSize: "13px", fontWeight: "600", color: "#60a5fa" }}>
+                          {assignedTeam ? assignedTeam.team_name : "Unassigned"}
+                        </td>
+                        <td style={{ padding: "16px" }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "700", ...statusColor }}>{report.status}</span>
+                            {report.resolved_at && (
+                              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                                Resolved: {new Date(report.resolved_at).toLocaleDateString()}
+                              </span>
+                            )}
+                            {report.status_note && (
+                              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Note: {report.status_note}</span>
+                            )}
+                            {isAdmin && (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", marginTop: "4px" }}>
+                                <select
+                                  value={editStatus[report._id] || report.status}
+                                  onChange={(e) => setEditStatus({ ...editStatus, [report._id]: e.target.value })}
+                                  style={{ padding: "4px 8px", borderRadius: "8px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", fontSize: "11px", outline: "none" }}
+                                >
+                                  <option value="Pending">Pending</option>
+                                  <option value="Assigned">Assigned</option>
+                                  <option value="Resolved">Resolved</option>
+                                </select>
+                                <input
+                                  type="text"
+                                  placeholder="Note..."
+                                  value={editNote[report._id] !== undefined ? editNote[report._id] : (report.status_note || "")}
+                                  onChange={(e) => setEditNote({ ...editNote, [report._id]: e.target.value })}
+                                  style={{ padding: "4px 8px", borderRadius: "8px", backgroundColor: "var(--input-bg)", border: "1px solid var(--glass-border)", color: "var(--text-color)", fontSize: "11px", outline: "none", width: "110px" }}
+                                />
+                                <button
+                                  onClick={() => handleUpdateReportStatus(report._id, report.status, report.status_note)}
+                                  style={{ padding: "4px 10px", backgroundColor: "#3b82f6", color: "white", border: "none", borderRadius: "8px", cursor: "pointer", fontSize: "11px", fontWeight: "bold" }}
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: "16px 24px 16px 16px", fontSize: "14px", color: "var(--text-muted)" }}>
+                          {report.description || "N/A"}
+                        </td>
                       </tr>
                     );
                   })}
                   {filteredReports.length === 0 && (
                     <tr>
-                      <td colSpan="5" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>Zero active reports. That's a good sign. Your city is clean today.</td>
+                      <td colSpan="6" style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "14px" }}>Zero active reports. That is a good sign. Your city is clean today.</td>
                     </tr>
                   )}
                 </tbody>
